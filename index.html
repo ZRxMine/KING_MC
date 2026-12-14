@@ -2,372 +2,107 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>نبض خبر | رسانه خبری</title>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-<style>
-*{box-sizing:border-box}
-body{
- margin:0;
- font-family:Tahoma,Arial,sans-serif;
- background:#f4f6fa;
- color:#182235;
-}
-header{
- background:#10243e;
- color:white;
- padding:18px 6%;
- display:flex;
- align-items:center;
- justify-content:space-between;
- flex-wrap:wrap;
- gap:15px;
-}
-.logo{font-size:25px;font-weight:bold}
-.logo span{color:#ffbd45}
-nav{display:flex;gap:18px;flex-wrap:wrap}
-nav a{color:white;text-decoration:none;font-size:14px}
-.hero{
- background:linear-gradient(120deg,#10243e,#17659b);
- color:white;
- padding:42px 6%;
-}
-.hero h1{font-size:30px;margin:0 0 12px}
-.hero p{line-height:2;color:#dce8f4}
-.container{max-width:1100px;margin:auto;padding:25px 15px}
-.section-title{
- border-right:5px solid #e5a52d;
- padding-right:12px;
- margin:20px 0;
-}
-.categories{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0}
-.categories button{
- border:0;background:white;padding:10px 18px;
- border-radius:20px;cursor:pointer;color:#18314d;
-}
-.categories button.active{background:#173c62;color:white}
-.news-grid{
- display:grid;
- grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
- gap:18px;
-}
-.news-card{
- background:white;border-radius:13px;overflow:hidden;
- box-shadow:0 4px 18px #10243e0d;
-}
-.news-card img{
- width:100%;height:190px;object-fit:cover;
- background:#e5eaf0;
-}
-.news-content{padding:17px}
-.news-content h3{margin:0 0 12px;line-height:1.8}
-.news-content p{line-height:2;color:#59677a;font-size:14px}
-.meta{font-size:12px;color:#8b96a5;line-height:2}
-.panel{
- background:white;border-radius:13px;
- padding:22px;margin:25px 0;
- box-shadow:0 4px 18px #10243e0d;
-}
-input,textarea{
- width:100%;padding:13px;margin:8px 0;
- border:1px solid #dce2e9;border-radius:8px;
- font-family:inherit;font-size:14px;
-}
-textarea{min-height:130px;resize:vertical}
-.btn{
- border:0;border-radius:8px;padding:12px 20px;
- background:#17659b;color:white;cursor:pointer;
- font-family:inherit;margin:5px 0;
-}
-.btn.dark{background:#10243e}
-.btn:disabled{opacity:.5}
-#authPanel,#publishPanel{display:none}
-.status{font-size:13px;color:#17659b;line-height:2}
-.empty{text-align:center;color:#7b8797;padding:35px}
-footer{
- background:#10243e;color:#cbd8e6;
- padding:25px;text-align:center;margin-top:40px;
- font-size:13px;line-height:2;
-}
-[hidden]{display:none!important}
-@media(max-width:600px){
- .hero h1{font-size:24px}
- header{padding:16px}
- .logo{font-size:22px}
-}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>خبرگزاری من</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Tahoma, Arial, sans-serif;
+      background: #f3f4f6;
+      color: #222;
+    }
+    header {
+      background: #172554;
+      color: white;
+      padding: 28px 16px;
+      text-align: center;
+    }
+    header h1 { margin: 0 0 8px; }
+    main {
+      max-width: 850px;
+      margin: 25px auto;
+      padding: 0 15px;
+    }
+    .news {
+      background: white;
+      padding: 20px;
+      margin-bottom: 16px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px #0000000d;
+    }
+    .news h2 { margin-top: 0; color: #172554; }
+    .date { color: #777; font-size: 13px; }
+    #status { text-align: center; padding: 25px; color: #555; }
+  </style>
 </head>
-
 <body>
 
-<header>
- <div class="logo">نبض <span>خبر</span></div>
- <nav>
-  <a href="#home">صفحه اصلی</a>
-  <a href="#news">آخرین اخبار</a>
-  <a href="#publishPanel">انتشار خبر</a>
- </nav>
-</header>
+  <header>
+    <h1>خبرگزاری من</h1>
+    <p>آخرین اخبار و مطالب</p>
+  </header>
 
-<section class="hero" id="home">
- <h1>صدای حقیقت، نبض جامعه</h1>
- <p>آخرین اخبار، رویدادها و گزارش‌ها را در نبض خبر دنبال کنید.</p>
-</section>
+  <main>
+    <div id="news-list">
+      <p id="status">در حال دریافت خبرها...</p>
+    </div>
+  </main>
 
-<main class="container">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    // این دو مقدار را از پروژه Supabase خودت بردار
+    const SUPABASE_URL = "https://jmifitgdcwbeazveptiw.supabase.co/rest/v1/";
+    const SUPABASE_KEY = "sb_publishable_wpUcEq4zETihPQ4lDd_1Cw_tdNZxEDQ";
 
-<section id="authPanel" class="panel">
- <h2 class="section-title">ورود به حساب کاربری</h2>
- <input id="email" type="email" placeholder="ایمیل شما">
- <input id="password" type="password" placeholder="رمز عبور">
- <button class="btn" id="loginBtn">ورود</button>
- <button class="btn dark" id="signupBtn">ثبت نام</button>
- <p class="status" id="authMessage"></p>
-</section>
+    const db = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_KEY
+    );
 
-<section id="publishPanel" class="panel">
- <h2 class="section-title">انتشار خبر جدید</h2>
- <p id="userStatus" class="status"></p>
+    async function loadNews() {
+      const newsList = document.getElementById("news-list");
+      newsList.innerHTML = "";
 
- <form id="newsForm">
-  <input id="newsTitle" placeholder="عنوان خبر" required>
-  <textarea id="newsBody" placeholder="متن کامل خبر..." required></textarea>
-  <input id="newsImage" type="url" placeholder="لینک عکس خبر (اختیاری)">
-  <button class="btn" type="submit" id="publishBtn">انتشار خبر</button>
- </form>
+      const { data, error } = await db
+        .from("news")
+        .select("id, title, content, created_at")
+        .eq("published", true)
+        .order("created_at", { ascending: false });
 
- <button class="btn dark" id="logoutBtn">خروج از حساب</button>
- <p class="status" id="publishMessage"></p>
-</section>
+      if (error) {
+        newsList.textContent = "دریافت خبرها با مشکل مواجه شد.";
+        console.error(error);
+        return;
+      }
 
-<section id="news">
- <h2 class="section-title">آخرین اخبار</h2>
+      if (!data || data.length === 0) {
+        newsList.textContent = "هنوز خبری منتشر نشده است.";
+        return;
+      }
 
- <div class="categories">
-  <button class="active" id="allBtn">همه اخبار</button>
-  <button id="refreshBtn">به‌روزرسانی اخبار ↻</button>
- </div>
+      data.forEach(news => {
+        const article = document.createElement("article");
+        article.className = "news";
 
- <p class="status" id="newsStatus">در حال دریافت اخبار...</p>
- <div class="news-grid" id="newsList"></div>
-</section>
+        const title = document.createElement("h2");
+        title.textContent = news.title;
 
-</main>
+        const content = document.createElement("p");
+        content.textContent = news.content;
 
-<footer>
- <div class="logo">نبض <span>خبر</span></div>
- <p>رسانه خبری مستقل شما</p>
- © تمامی حقوق محفوظ است.
-</footer>
+        const date = document.createElement("div");
+        date.className = "date";
+        date.textContent = new Date(news.created_at).toLocaleString("fa-IR");
 
-<script>
-const SUPABASE_URL = "https://gtlswbtteqsoxcprmhce.supabase.co/rest/v1/";
-const SUPABASE_KEY = "sb_publishable_0XN5_aFTEsrfzR6BgK2z0g_ikvd2qja";
+        article.append(title, content, date);
+        newsList.appendChild(article);
+      });
+    }
 
-const db = window.supabase.createClient(
- SUPABASE_URL,
- SUPABASE_KEY
-);
-
-const $ = id => document.getElementById(id);
-
-let currentUser = null;
-let allNews = [];
-
-function showMessage(id,message){
- $(id).textContent=message;
-}
-
-async function updateUser(){
- const {data}=await db.auth.getSession();
- currentUser=data.session?.user||null;
-
- $("authPanel").style.display=currentUser?"none":"block";
- $("publishPanel").style.display=currentUser?"block":"none";
-
- if(currentUser){
-  showMessage("userStatus","حساب شما: "+currentUser.email);
- }
-}
-
-async function login(){
- const email=$("email").value.trim();
- const password=$("password").value;
-
- const {error}=await db.auth.signInWithPassword({
-  email,password
- });
-
- if(error){
-  showMessage("authMessage",error.message);
-  return;
- }
-
- showMessage("authMessage","ورود موفقیت‌آمیز بود");
- await updateUser();
-}
-
-async function signup(){
- const email=$("email").value.trim();
- const password=$("password").value;
-
- const {error}=await db.auth.signUp({
-  email,password
- });
-
- showMessage(
-  "authMessage",
-  error?error.message:"ثبت‌نام انجام شد. در صورت درخواست، ایمیل خود را تأیید کنید."
- );
-}
-
-async function logout(){
- await db.auth.signOut();
- await updateUser();
-}
-
-async function publishNews(event){
- event.preventDefault();
-
- if(!currentUser)return;
-
- const title=$("newsTitle").value.trim();
- const body=$("newsBody").value.trim();
- const image=$("newsImage").value.trim();
-
- if(!title||!body)return;
-
- if(image && !/^https:\/\//i.test(image)){
-  showMessage("publishMessage","لینک عکس باید با https شروع شود.");
-  return;
- }
-
- $("publishBtn").disabled=true;
- showMessage("publishMessage","در حال انتشار خبر...");
-
- const {error}=await db.from("news").insert({
-  title:title,
-  content:body,
-  image_url:image||null,
-  created_by:currentUser.id
- });
-
- $("publishBtn").disabled=false;
-
- if(error){
-  showMessage("publishMessage","خطا: "+error.message);
-  return;
- }
-
- $("newsForm").reset();
- showMessage("publishMessage","خبر با موفقیت منتشر شد ❤️");
-
- await loadNews();
-}
-
-function renderNews(items){
- const list=$("newsList");
- list.replaceChildren();
-
- if(!items.length){
-  const empty=document.createElement("div");
-  empty.className="empty";
-  empty.textContent="هنوز خبری منتشر نشده است.";
-  list.append(empty);
-  return;
- }
-
- items.forEach(item=>{
-  const card=document.createElement("article");
-  card.className="news-card";
-
-  if(item.image_url){
-   const img=document.createElement("img");
-   img.src=item.image_url;
-   img.alt=item.title;
-   img.loading="lazy";
-   img.onerror=()=>img.remove();
-   card.append(img);
-  }
-
-  const content=document.createElement("div");
-  content.className="news-content";
-
-  const title=document.createElement("h3");
-  title.textContent=item.title;
-
-  const body=document.createElement("p");
-  body.textContent=item.content;
-
-  const meta=document.createElement("div");
-  meta.className="meta";
-  meta.textContent="تاریخ انتشار: "+
-   new Date(item.created_at).toLocaleString("fa-IR");
-
-  content.append(title,body,meta);
-  card.append(content);
-  list.append(card);
- });
-}
-
-async function loadNews(){
- showMessage("newsStatus","در حال دریافت اخبار...");
-
- const {data,error}=await db
-  .from("news")
-  .select("id,title,content,image_url,created_at")
-  .order("created_at",{ascending:false});
-
- if(error){
-  showMessage("newsStatus","خطا در دریافت اخبار: "+error.message);
-  return;
- }
-
- allNews=data||[];
- renderNews(allNews);
- showMessage("newsStatus",allNews.length+" خبر منتشر شده");
-}
-
-$("loginBtn").addEventListener("click",login);
-$("signupBtn").addEventListener("click",signup);
-$("logoutBtn").addEventListener("click",logout);
-$("newsForm").addEventListener("submit",publishNews);
-$("refreshBtn").addEventListener("click",loadNews);
-$("allBtn").addEventListener("click",()=>{
- renderNews(allNews);
-});
-
-db.auth.onAuthStateChange(()=>{
- updateUser();
-});
-
-async function start(){
- if(SUPABASE_URL.includes("YOUR_")){
-  showMessage("newsStatus","ابتدا اطلاعات Supabase را در کد وارد کنید.");
-  return;
- }
-
- await updateUser();
- await loadNews();
-
- // دریافت خودکار اخبار جدید
- db.channel("news-updates")
-  .on("postgres_changes",{
-   event:"*",
-   schema:"public",
-   table:"news"
-  },()=>loadNews())
-  .subscribe();
-
- // به‌روزرسانی دوره‌ای به عنوان پشتیبان
- setInterval(loadNews,30000);
-}
-
-start();
-</script>
+    loadNews();
+  </script>
 
 </body>
 </html>
