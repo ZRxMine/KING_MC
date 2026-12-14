@@ -1,0 +1,361 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>پنل مدیریت اخبار</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+  font-family:Tahoma;
+  background:#f1f5f9;
+  margin:0;
+  padding:20px;
+  color:#172033;
+}
+
+.container{
+  max-width:800px;
+  margin:30px auto;
+}
+
+.box{
+  background:white;
+  padding:25px;
+  margin-bottom:20px;
+  border-radius:15px;
+}
+
+input,textarea{
+  width:100%;
+  padding:13px;
+  margin:10px 0;
+  border:1px solid #ddd;
+  border-radius:8px;
+  font-family:Tahoma;
+}
+
+textarea{height:150px}
+
+button{
+  padding:12px 20px;
+  border:0;
+  border-radius:8px;
+  background:#14213d;
+  color:white;
+  cursor:pointer;
+  margin:5px;
+}
+
+.delete{background:#dc2626}
+.edit{background:#2563eb}
+
+.hidden{display:none}
+
+.item{
+  border:1px solid #ddd;
+  padding:15px;
+  border-radius:10px;
+  margin-top:12px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>پنل مدیریت خبرگزاری</h1>
+
+<div class="box" id="loginBox">
+
+<h2>ورود مدیر</h2>
+
+<input id="email" type="email" placeholder="ایمیل مدیر">
+
+<input id="password" type="password" placeholder="رمز عبور">
+
+<button onclick="login()">ورود</button>
+
+<p id="loginMessage"></p>
+
+</div>
+
+<div id="dashboard" class="hidden">
+
+<div class="box">
+
+<h2 id="formTitle">ثبت خبر جدید</h2>
+
+<input id="title" placeholder="عنوان خبر">
+
+<textarea id="content" placeholder="متن خبر"></textarea>
+
+<label>
+<input id="published" type="checkbox" checked
+style="width:auto">
+انتشار خبر برای همه
+</label>
+
+<br>
+
+<button onclick="saveNews()">ذخیره خبر</button>
+
+<button onclick="cancelEdit()">لغو ویرایش</button>
+
+<p id="saveMessage"></p>
+
+</div>
+
+<div class="box">
+
+<h2>اخبار ثبت شده</h2>
+
+<div id="newsList">در حال بارگذاری...</div>
+
+</div>
+
+<div class="box">
+
+<a href="index.html">مشاهده سایت</a>
+
+<button onclick="logout()">خروج</button>
+
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+// تنظیمات Supabase
+
+const SUPABASE_URL = "https://jmifitgdcwbeazveptiw.supabase.co/rest/v1/";
+
+const SUPABASE_KEY = "sb_publishable_wpUcEq4zETihPQ4lDd_1Cw_tdNZxEDQ";
+
+const ADMIN_UUID = "290b6aa4-527b-440e-93eb-429f741585c5";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+let editingId = null;
+
+// بررسی مدیر
+async function checkAdmin(){
+
+  const {data,error} = await db.auth.getUser();
+
+  if(error || !data.user ||
+     data.user.id !== ADMIN_UUID){
+
+    await db.auth.signOut();
+
+    document.getElementById("loginBox")
+      .classList.remove("hidden");
+
+    document.getElementById("dashboard")
+      .classList.add("hidden");
+
+    return;
+  }
+
+  document.getElementById("loginBox")
+    .classList.add("hidden");
+
+  document.getElementById("dashboard")
+    .classList.remove("hidden");
+
+  loadNews();
+}
+
+// ورود
+async function login(){
+
+  const email = document.getElementById("email").value;
+  const password = document.getElementById("password").value;
+
+  const message = document.getElementById("loginMessage");
+
+  message.textContent = "در حال ورود...";
+
+  const {error} = await db.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if(error){
+    message.textContent = "ایمیل یا رمز اشتباه است";
+    return;
+  }
+
+  await checkAdmin();
+}
+
+// خروج
+async function logout(){
+
+  await db.auth.signOut();
+  location.reload();
+
+}
+
+// ذخیره خبر
+async function saveNews(){
+
+  const title = document.getElementById("title").value.trim();
+  const content = document.getElementById("content").value.trim();
+
+  const published = document.getElementById("published").checked;
+
+  const message = document.getElementById("saveMessage");
+
+  if(!title || !content){
+    message.textContent = "عنوان و متن را وارد کن";
+    return;
+  }
+
+  let result;
+
+  if(editingId === null){
+
+    result = await db.from("news").insert({
+      title,
+      content,
+      published
+    });
+
+  }else{
+
+    result = await db.from("news")
+      .update({title,content,published})
+      .eq("id",editingId);
+
+  }
+
+  if(result.error){
+    message.textContent = result.error.message;
+    return;
+  }
+
+  message.textContent = "خبر ذخیره شد";
+
+  cancelEdit();
+  loadNews();
+
+}
+
+// نمایش اخبار
+async function loadNews(){
+
+  const list = document.getElementById("newsList");
+
+  const {data,error} = await db.from("news")
+    .select("*")
+    .order("created_at",{ascending:false});
+
+  if(error){
+    list.textContent = error.message;
+    return;
+  }
+
+  list.replaceChildren();
+
+  if(!data.length){
+    list.textContent = "خبری وجود ندارد";
+    return;
+  }
+
+  data.forEach(item=>{
+
+    const card = document.createElement("div");
+    card.className = "item";
+
+    const heading = document.createElement("h3");
+    heading.textContent = item.title;
+
+    const status = document.createElement("p");
+    status.textContent = item.published
+      ? "منتشر شده"
+      : "پیش نویس";
+
+    const edit = document.createElement("button");
+    edit.className = "edit";
+    edit.textContent = "ویرایش";
+
+    edit.onclick = ()=>editNews(item);
+
+    const del = document.createElement("button");
+    del.className = "delete";
+    del.textContent = "حذف";
+
+    del.onclick = ()=>deleteNews(item.id);
+
+    card.append(heading,status,edit,del);
+    list.appendChild(card);
+
+  });
+
+}
+
+// ویرایش
+function editNews(item){
+
+  editingId = item.id;
+
+  document.getElementById("title").value = item.title;
+  document.getElementById("content").value = item.content;
+  document.getElementById("published").checked = item.published;
+
+  document.getElementById("formTitle").textContent =
+    "ویرایش خبر";
+
+}
+
+// لغو ویرایش
+function cancelEdit(){
+
+  editingId = null;
+
+  document.getElementById("title").value = "";
+  document.getElementById("content").value = "";
+  document.getElementById("published").checked = true;
+
+  document.getElementById("formTitle").textContent =
+    "ثبت خبر جدید";
+
+}
+
+// حذف
+async function deleteNews(id){
+
+  if(!confirm("خبر حذف شود؟")) return;
+
+  const {error} = await db.from("news")
+    .delete()
+    .eq("id",id);
+
+  if(error){
+    alert(error.message);
+    return;
+  }
+
+  loadNews();
+
+}
+
+// شروع
+checkAdmin();
+
+</script>
+
+</body>
+</html>
